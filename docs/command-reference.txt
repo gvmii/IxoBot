@@ -1,0 +1,27 @@
+First, sorry for my english — I am 15 and english is not my first language, so the guide is going to be rough. This is a small guide to the bot, written by me while I was learning Java. It explains what the bot does, how to start it and what to do when something breaks. It is the first Java thing I have written, so the code is simple on purpose, and the guide is simple too.
+
+What the bot is
+
+The bot connects to Discord with Discord4J and answers two commands. It is a personal project and it runs in one server only, so there is no configuration, no database, and no admin panel. The jar is built with Maven and it starts with the token as an argument.
+
+What you need
+
+You need Java, Maven, and a bot token from the Discord developer page. Put the token in the command line when you start it. Do not commit the token anywhere — the repository is public, and anyone can read the history.
+
+How to start it
+
+Build it first with the Maven package goal, then run the jar with the token. The bot prints a line with the path of the image file at start-up, and that line is there to show the working directory. If the path looks wrong, the working directory is wrong, so close the program and start it from the project folder.
+
+The commands
+
+The command !ping answers Pong! in the channel where you typed it. It is only there to check that the bot is alive, and it does nothing else at the moment.
+
+The command !drako sends the video file that comes with the jar. The file is named Drako.mp4 and it loads as a stream from the jar, so it works from any folder. The same video goes to every channel, and there is no way to change it without rebuilding.
+
+The README says !estafa for the video command, but the code compares against !drako. The code is right, the README is old, and the real name is !drako.
+
+How the commands are written
+
+Every command is a separate subscription to the message event. Each one checks the content of the message and stops when the content does not match its own command. The commands are written separately because I added them at different times, and each one was copied from the last.
+
+The matching is strict on purpose, which is important to note. A message with extra text around the command does not match, a message with a different capitalisation does not match, and a trailing space stops it as well. That last one is easy to do by accident on a phone.
