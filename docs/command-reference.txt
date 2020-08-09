@@ -25,3 +25,35 @@ How the commands are written
 Every command is a separate subscription to the message event. Each one checks the content of the message and stops when the content does not match its own command. The commands are written separately because I added them at different times, and each one was copied from the last.
 
 The matching is strict on purpose, which is important to note. A message with extra text around the command does not match, a message with a different capitalisation does not match, and a trailing space stops it as well. That last one is easy to do by accident on a phone.
+
+Common errors
+
+If the program stops with an index error, you probably forgot the token argument. The token is the first argument after the jar name, and it is read before anything else happens.
+
+If the login fails, the token is wrong or it has been reset. Make a new token on the developer page, keep it out of the history, and paste it fresh.
+
+If the video command does nothing, look at the console. The attachment code catches the error and prints one line, so the console is the only place where the failure shows up — a seamless experience it is not. A file above the upload limit, a channel where the bot cannot attach, and a missing resource all end there, and the bot sends no error into the channel.
+
+If the bot goes offline after a while, that is expected and it is not a crash. The program waits for the disconnect and then ends, there is no reconnect, and it has to be started again. On a host with a supervisor it comes back on its own.
+
+What is missing
+
+There is no argument parsing, no permission check, and no per-server setup, so a wide range of things you might expect is simply missing. The replies are hardcoded strings and they are not translated at all. There is no unit test either, because the pieces are small and the behaviour is easy to watch by hand.
+
+Things to fix later
+
+Moreover, the two subscriptions should become one switch over the content, plus a check so the bot does not answer itself. The two commands are fine for now, but a third would make the copy-paste ugly, and the switch is much easier to add before that happens.
+
+The attachment code should catch a narrower exception and print the message, because a silent catch is hard to work with — a robust habit to pick up early. The image path line is leftover from an experiment, and it can be deleted.
+
+How the files are laid out
+
+The main class is in src/main/java and it holds everything: the start-up, the two commands and the disconnect wait. The video is in the resources folder and it is named Drako1.mp4 there, because the code uses that resource name and copies it into the message as Drako.mp4.
+
+The pom.xml builds one jar, with the dependencies inside. Nothing else is needed to run it, and there is no config file to forget.
+
+A note for anyone reading the code
+
+The code in the start-up method is in one place on purpose, so the whole flow can be read top to bottom — a deliberate, if basic, choice. Where the code gets longer than a screen, the subscriptions should move into their own methods, and the switch above should come first.
+
+Additionally, every new command follows the shape of the two that exist, so the later cleanup stays mechanical. In conclusion, the shape is what matters, and the rest can wait until somebody other than me uses the bot.
