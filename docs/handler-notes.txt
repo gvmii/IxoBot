@@ -1,0 +1,57 @@
+Sorry for the english again, I am 15 and this is my first project, so the notes are plain. These are my notes on how the events are wired, written on 11 August 2020. They exist so that I remember why the code looks the way it does. I am learning Java, so the notes are plain, and the code they describe is plain too.
+
+What the code does now
+
+The program makes two subscriptions to the message event and then waits on the disconnect. Each subscription gets every message, looks at the content, and acts when the content matches its own command. There is no dispatch table and no registry object. The subscriptions sit inline in the start-up method, and the command strings are literals right at the comparison.
+
+I am writing this down because a reader who only sees the class name would guess at a structure that is not there. Everything is in one class on purpose, and there is no handler package.
+
+Why the subscriptions are separate
+
+The two subscriptions are separate rather than one subscription with a branch, which is a crucial difference from a design point of view. The reason is simple — each block was added at a different time, and each was copied from the one before.
+
+There is a small benefit too, and it is worth naming. If one block throws, the other still runs, because the framework calls each subscriber on its own. The cost is that the content is looked at twice, which does not matter with two commands and will not matter for a while.
+
+When there are more commands, one subscription with a switch would be the cleaner, safer, and shorter arrangement. That change is small now and annoying later, once the handlers have drifted apart.
+
+Blocking calls inside a handler
+
+Both handlers call methods that block, and both wait for the result. In the video command that means the subscriber does not return until the message is created. The thread delivering the event is held the whole time.
+
+That is a robust pattern at this size. If a handler ever gets slow, for example one that reads a big file, the work should move off the delivering thread. Nothing here needs that yet.
+
+Loading the video
+
+The video is a stream from the class path and it is attached under a fixed name. It is passed through a specification consumer rather than from a file on disk. The jar therefore stays self-contained and the working directory does not matter.
+
+The image path line is different again, and it is there for me only. It prints for me and no command uses it. It is a leftover from an experiment.
+
+The exception handling, and why it is bad
+
+The video path catches a generic exception and prints one fixed line. The catch is broad, untyped, and silent, and the message is not printed either, so the cause has to be found by reproducing the failure.
+
+Narrowing the catch and printing the message would cost two lines, remove a diagnosis step, and follow ordinary best practice, so it should be done. It is an impactful, avoidable, and silent weakness as it stands.
+
+The ping path has no catch at all. A failure there comes out of the subscriber and the framework prints it to the console. The two paths therefore behave differently, and the only reason is the order in which they were written.
+
+Order of registration, and the bot answering itself
+
+Both subscriptions run for every message, so the order they are registered in does not matter while the commands are distinct and no reply matches another command.
+
+The reply text Pong! matches neither of the two commands, so the bot does not answer itself. That is a nuance, though, and nothing in the code enforces it. A command that replies with another command, or a command that is a prefix of a different one, would break it immediately.
+
+A check against the author would remove the whole class of problem, and the check is one comparison against the author id of the message. It should be added with the switch above.
+
+Shutdown
+
+The disconnect call blocks the main thread and returns when the gateway closes. The program then ends, with no further step. There is no shutdown hook, no flush, and no message of any kind.
+
+On a host with a supervisor that is fine. Started by hand, the process just ends, and it reads like a crash even when it was clean.
+
+What I would change first
+
+First, the two subscriptions become one switch over the content, together with the author check, in the same change.
+
+Second, a small handler interface, so a command can be added without touching the start-up method.
+
+Neither change touches the command surface, so the command reference stays correct either way. Until then, every new command follows the shape of the two existing ones, so the shapes do not drift. In conclusion, the shape is what matters, and the consolidation should stay mechanical.
